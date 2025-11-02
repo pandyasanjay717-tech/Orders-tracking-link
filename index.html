@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Order - YesBag</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Segoe UI', sans-serif; 
+        }
+        body { 
+            background: #f4f7f6; 
+            padding-top: 60px; 
+            color: #333;
+        }
+
+        /* Header */
+        .header { 
+            position: fixed; 
+            top: 0; 
+            width: 100%; 
+            background: linear-gradient(90deg, #5a2e9d, #8b5cf6); /* Purple Gradient */
+            color: white; 
+            padding: 15px 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            z-index: 1000; 
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); 
+        }
+        .header button { 
+            background: none; 
+            border: none; 
+            font-size: 20px; 
+            color: white; 
+            cursor: pointer; 
+        }
+        .header h2 { 
+            margin: 0; 
+            font-size: 18px; 
+            font-weight: 600; 
+        }
+
+        /* Main Container */
+        .track-container { 
+            padding: 20px; 
+            max-width: 600px; 
+            margin: 0 auto; 
+        }
+
+        /* Order Summary Card */
+        .summary-card { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 15px; 
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); 
+            margin-bottom: 25px; 
+            position: relative;
+        }
+        .summary-card h3 { 
+            color: #5a2e9d; 
+            margin-bottom: 15px; 
+            font-size: 20px; 
+            border-bottom: 2px solid #f0f0f0; 
+            padding-bottom: 10px;
+        }
+        .summary-card p { 
+            margin: 8px 0; 
+            font-size: 15px;
+        }
+        .summary-card strong { 
+            color: #333; 
+            font-weight: 600;
+        }
+
+        /* Current Status Display */
+        #currentStatus {
+            text-align: center;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s;
+        }
+        .status-confirmed { background: #17a2b8; }
+        .status-shipped { background: #ffc107; color: #333 !important; }
+        .status-delivered { background: #28a745; }
+        .status-cancelled { background: #dc3545; }
+        .status-pending, .status-cancel_requested, .status-return_requested { background: #8b5cf6; } /* Pending & Request Colors */
+        .status-return_approved { background: #00bcd4; } /* Return Approved */
+        .status-request_rejected { background: #dc3545; } /* Request Rejected (Optional, based on seller action) */
+
+
+        /* Timeline Styles */
+        .timeline { 
+            position: relative; 
+            margin-top: 30px; 
+            padding-left: 25px;
+        }
+        .timeline::before { 
+            content: ''; 
+            position: absolute; 
+            top: 0; 
+            left: 10px; 
+            width: 2px; 
+            height: 100%; 
+            background: #e0e0e0;
+        }
+        .timeline-item { 
+            position: relative; 
+            margin-bottom: 25px; 
+            padding-left: 20px;
+        }
+        .timeline-item::before { 
+            content: ''; 
+            position: absolute; 
+            top: 5px; 
+            left: 0; 
+            width: 20px; 
+            height: 20px; 
+            border-radius: 50%; 
+            background: #fff; 
+            border: 3px solid #e0e0e0;
+            z-index: 1;
+        }
+        .timeline-item.active::before { 
+            border-color: #5a2e9d; 
+            background: #5a2e9d;
+        }
+        .timeline-item h4 { 
+            font-size: 16px; 
+            color: #5a2e9d; 
+            margin-bottom: 5px;
+        }
+        .timeline-item p { 
+            font-size: 13px; 
+            color: #666;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap; /* Added for responsiveness */
+            gap: 10px;
+            margin-top: 25px;
+        }
+        .action-btn { 
+            flex: 1;
+            padding: 12px; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 15px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            min-width: 150px;
+        }
+        .btn-whatsapp { 
+            background: #25D366; 
+            color: white; 
+        }
+        .btn-whatsapp:hover { 
+            background: #1e9e4e; 
+            transform: translateY(-2px);
+        }
+        
+        /* 🔥 NEW: Cancel/Return Buttons */
+        .btn-cancel {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-cancel:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        .btn-return {
+            background: #ffc107;
+            color: #333;
+        }
+        .btn-return:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+        .btn-pending {
+            background: #ccc;
+            color: #666;
+            cursor: default;
+        }
+        .btn-pending:hover {
+            transform: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        
+        /* Modal (Popup for Cancel/Return Form) */
+        .modal {
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+        .modal-content h4 {
+            font-size: 20px;
+            color: #5a2e9d;
+            margin-bottom: 20px;
+        }
+        .modal-content label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        .modal-content select, .modal-content textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            resize: vertical;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .modal-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+        .btn-close {
+            background: #ccc;
+            color: #333;
+        }
+        .btn-submit {
+            background: #5a2e9d;
+            color: white;
+        }
+
+        /* Request Status Card Styling */
+        #requestStatusCard {
+            border-left: 5px solid #ffc107;
+            padding-left: 20px;
+        }
+        #requestStatusCard h3 {
+             border-bottom: none;
+             padding-bottom: 0;
+        }
+        #requestStatusCard p {
+            font-size: 14px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <button onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i></button>
+        <h2>Track Order <span id="orderIdDisplay">#...</span></h2>
+        <div></div>
+    </div>
+
+    <div class="track-container">
+        
+        <div id="currentStatus">Loading Status...</div>
+
+        <div class="summary-card">
+            <h3>Order Summary</h3>
+            <p><i class="fa-solid fa-calendar"></i> Order Date: <strong id="orderDate">N/A</strong></p>
+            <p><i class="fa-solid fa-indian-rupee-sign"></i> Total Amount: <strong id="orderTotal">N/A</strong></p>
+            <p><i class="fa-solid fa-map-marker-alt"></i> Shipping To: <strong id="shippingAddress">N/A</strong></p>
+            <p><i class="fa-solid fa-truck-fast"></i> Tracking ID: <strong id="trackingId">N/A</strong></p>
+            <p><i class="fa-solid fa-receipt"></i> Payment Method: <strong id="paymentMethod">N/A</strong></p>
+
+            <div class="action-buttons">
+                <div id="dynamicActionButton"></div>
+                <button class="action-btn btn-whatsapp" onclick="shareTrackingLink()"><i class="fa-brands fa-whatsapp"></i> Share Status</button>
+            </div>
+        </div>
+        
+        <div class="summary-card" id="requestStatusCard" style="display: none;">
+            <h3>Request Status</h3>
+            <p id="requestType"></p>
+            <p id="requestReason"></p>
+            <p id="requestComment"></p>
+            <p id="requestCurrentStatus" style="font-weight: bold;"></p>
+        </div>
+
+        <div class="summary-card">
+            <h3>Delivery Timeline</h3>
+            <div class="timeline" id="deliveryTimeline">
+                <div style="text-align:center;color:#999;">Loading timeline...</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="requestModal" class="modal">
+        <div class="modal-content">
+            <h4 id="modalTitle">Confirm Request</h4>
+            <form id="requestForm">
+                <label for="reasonSelect">Reason for <span id="requestTypeLabel">...</span>:</label>
+                <select id="reasonSelect" required></select>
+                
+                <label for="commentsText">Comments:</label>
+                <textarea id="commentsText" rows="3" placeholder="Provide more details (optional)"></textarea>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn-close" onclick="closeModal()">Close</button>
+                    <button type="submit" class="btn-submit" id="submitRequestBtn">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, onValue, set, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAmAI2z12tk2bnlm__JT24ZGr5giB7Wpk0",
+            authDomain: "yesbag-84897.firebaseapp.com",
+            databaseURL: "https://yesbag-84897-default-rtdb.firebaseio.com",
+            projectId: "yesbag-84897",
+            storageBucket: "yesbag-84897.firebasestorage.app",
+            messagingSenderId: "2154662115",
+            appId: "1:2154662115:web:3382afabeff5519510ddd6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Get Order ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('id');
+        
+        // --- ERROR FIX: Replaced ILLEGAL 'return' with conditional logic ---
+        if (!orderId) {
+            document.getElementById('orderIdDisplay').textContent = "ID Missing";
+            document.getElementById('currentStatus').textContent = "Order ID is missing in the URL.";
+        }
+        // If orderId is missing, the rest of the script (using orderId) will just fail safely or show defaults.
+        // We continue the script only if orderId exists.
+        
+        if (orderId) {
+            document.getElementById('orderIdDisplay').textContent = `#${orderId.slice(-6)}`;
+            const orderRef = ref(db, `orders/${orderId}`);
+
+            // Timeline data structure
+            const timelineSteps = [
+                { status: 'confirmed', title: 'Order Confirmed', detail: 'Your order has been placed and confirmed.' },
+                { status: 'shipped', title: 'Order Shipped', detail: 'Package dispatched and is on its way.' },
+                { status: 'delivered', title: 'Order Delivered', detail: 'Package received by customer.' }
+            ];
+
+            // Status Colors Mapping
+            const statusColors = {
+                'confirmed': 'status-confirmed',
+                'shipped': 'status-shipped',
+                'delivered': 'status-delivered',
+                'cancelled': 'status-cancelled',
+                'pending': 'status-pending',
+                'cancel_requested': 'status-cancel_requested',
+                'return_requested': 'status-return_requested',
+                'return_approved': 'status-return_approved'
+            };
+
+            // --- Main Data Listener ---
+            onValue(orderRef, (snapshot) => {
+                const order = snapshot.val();
+                if (!order) {
+                    document.getElementById('currentStatus').textContent = "Order not found.";
+                    return;
+                }
+
+                // Update Summary
+                const total = order.total ? `₹${order.total}` : 'N/A';
+                document.getElementById('orderDate').textContent = new Date(order.timestamp).toLocaleDateString();
+                document.getElementById('orderTotal').textContent = total;
+                document.getElementById('shippingAddress').textContent = order.address ? `${order.address.city}, ${order.address.pincode}` : 'N/A';
+                document.getElementById('trackingId').textContent = orderId.slice(-8).toUpperCase();
+                document.getElementById('paymentMethod').textContent = order.payment ? order.payment.toUpperCase() : 'N/A';
+
+                // Update Current Status Display
+                const currentStatusEl = document.getElementById('currentStatus');
+                const statusText = order.status ? order.status.toUpperCase().replace(/_/g, ' ') : 'PENDING';
+                currentStatusEl.textContent = statusText;
+                currentStatusEl.className = statusColors[order.status] || 'status-pending';
+
+                // Update Timeline
+                renderTimeline(order.status, order.request);
+                
+                // Update Dynamic Action Button (Cancel/Return)
+                updateDynamicButton(order.status, order.request);
+                
+                // Update Request Status Card
+                renderRequestStatus(order.request);
+
+            }, (error) => {
+                console.error("Firebase Read Error:", error);
+                document.getElementById('currentStatus').textContent = "Error loading order data.";
+            });
+            
+            // --- Helper Functions ---
+            
+            function renderTimeline(currentStatus, request) {
+                const timelineEl = document.getElementById('deliveryTimeline');
+                let html = '';
+                let isCurrentReached = false;
+
+                timelineSteps.forEach(step => {
+                    // Check if current status is the step status OR if a later step has been reached (active)
+                    const isActive = timelineSteps.findIndex(s => s.status === currentStatus) >= timelineSteps.findIndex(s => s.status === step.status);
+                    
+                    // If status is cancelled/return_approved, only show up to confirmed or the final step
+                    if (currentStatus === 'cancelled' && step.status !== 'confirmed') return;
+                    if (currentStatus === 'return_approved' && step.status !== 'delivered') return;
+
+                    html += `
+                        <div class="timeline-item ${isActive ? 'active' : ''}">
+                            <h4>${step.title}</h4>
+                            <p>${step.detail}</p>
+                        </div>
+                    `;
+                });
+
+                // Special case for cancelled status
+                if (currentStatus === 'cancelled') {
+                    html += `
+                        <div class="timeline-item active">
+                            <h4>Order Cancelled</h4>
+                            <p>This order has been cancelled by the seller or at your request.</p>
+                        </div>
+                    `;
+                }
+
+                // Special case for return approved status
+                if (currentStatus === 'return_approved') {
+                    html += `
+                        <div class="timeline-item active">
+                            <h4>Return Approved</h4>
+                            <p>Your return request was approved by the seller. Pickup will be arranged soon.</p>
+                        </div>
+                    `;
+                }
+
+                // Special case for pending requests (inserted after the last successful step)
+                if (request && request.status === 'pending') {
+                    html += `
+                        <div class="timeline-item active">
+                            <h4>${request.type.toUpperCase().replace('_', ' ')}</h4>
+                            <p>Request submitted and is pending review by the seller.</p>
+                        </div>
+                    `;
+                }
+
+
+                timelineEl.innerHTML = html;
+            }
+            
+            function updateDynamicButton(status, request) {
+                const container = document.getElementById('dynamicActionButton');
+                container.innerHTML = ''; // Clear previous button
+
+                if (request && request.status === 'pending') {
+                    // Show pending status if a request is already active
+                    container.innerHTML = `<button class="action-btn btn-pending" disabled><i class="fa-solid fa-clock"></i> ${request.type.toUpperCase().replace('_', ' ')} PENDING</button>`;
+                    return;
+                }
+                
+                // Button visibility based on status
+                if (status === 'delivered') {
+                    // Show Return button if delivered
+                    const returnBtn = document.createElement('button');
+                    returnBtn.className = 'action-btn btn-return';
+                    returnBtn.innerHTML = '<i class="fa-solid fa-undo"></i> Return Order';
+                    returnBtn.onclick = () => openModal('return');
+                    container.appendChild(returnBtn);
+                    
+                } else if (status === 'confirmed' || status === 'shipped' || status === 'pending') {
+                    // Show Cancel button before delivered
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.className = 'action-btn btn-cancel';
+                    cancelBtn.innerHTML = '<i class="fa-solid fa-times-circle"></i> Cancel Order';
+                    cancelBtn.onclick = () => openModal('cancel');
+                    container.appendChild(cancelBtn);
+                }
+                // No button for 'cancelled', 'return_approved', or rejected request (rejected will revert status to confirmed/delivered)
+            }
+            
+            function renderRequestStatus(request) {
+                const card = document.getElementById('requestStatusCard');
+                if (!request) {
+                    card.style.display = 'none';
+                    return;
+                }
+                
+                card.style.display = 'block';
+                document.getElementById('requestType').innerHTML = `<i class="fa-solid fa-tag"></i> **Request Type:** ${request.type.toUpperCase().replace('_', ' ')}`;
+                document.getElementById('requestReason').innerHTML = `<i class="fa-solid fa-question"></i> **Reason:** ${request.reason}`;
+                document.getElementById('requestComment').innerHTML = `<i class="fa-solid fa-comment-dots"></i> **Comment:** ${request.comments || 'N/A'}`;
+                
+                let statusColor;
+                if (request.status === 'pending') statusColor = '#ffc107';
+                else if (request.status === 'approve') statusColor = '#28a745';
+                else statusColor = '#dc3545'; // reject
+
+                document.getElementById('requestCurrentStatus').innerHTML = `<i class="fa-solid fa-info-circle"></i> **Current Status:** <span style="color: ${statusColor};">${request.status.toUpperCase()}</span>`;
+            }
+
+            // --- Modal & Form Logic ---
+            
+            const modal = document.getElementById('requestModal');
+            const form = document.getElementById('requestForm');
+            const reasonSelect = document.getElementById('reasonSelect');
+            const modalTitle = document.getElementById('modalTitle');
+            const requestTypeLabel = document.getElementById('requestTypeLabel');
+            let currentRequestType = '';
+
+            const cancelReasons = [
+                'Ordered by mistake', 
+                'Found a better price elsewhere', 
+                'Delivery time is too long',
+                'Change of mind',
+                'Item no longer needed'
+            ];
+            
+            const returnReasons = [
+                'Received wrong item',
+                'Item is damaged/defective',
+                'Item does not fit or match description',
+                'Quality not as expected'
+            ];
+
+            window.openModal = (type) => {
+                currentRequestType = type;
+                requestTypeLabel.textContent = type;
+                modalTitle.textContent = type === 'cancel' ? 'Cancel Order Request' : 'Return Order Request';
+                
+                reasonSelect.innerHTML = '';
+                const reasons = type === 'cancel' ? cancelReasons : returnReasons;
+                
+                reasons.forEach(reason => {
+                    const option = document.createElement('option');
+                    option.value = reason;
+                    option.textContent = reason;
+                    reasonSelect.appendChild(option);
+                });
+
+                modal.style.display = 'flex';
+            };
+
+            window.closeModal = () => {
+                modal.style.display = 'none';
+                form.reset();
+            };
+
+            form.onsubmit = (e) => {
+                e.preventDefault();
+                
+                const reason = reasonSelect.value;
+                const comments = document.getElementById('commentsText').value.trim();
+                const type = currentRequestType;
+                
+                if (confirm(`Confirm submission of ${type.toUpperCase()} request for Order #${orderId.slice(-6)}?`)) {
+                    submitRequestToFirebase(type, reason, comments);
+                    closeModal();
+                }
+            };
+
+            async function submitRequestToFirebase(type, reason, comments) {
+                const requestData = {
+                    type: `${type}_requested`, 
+                    reason: reason,
+                    comments: comments,
+                    timestamp: Date.now(),
+                    status: 'pending' // Status is always pending initially
+                };
+                
+                try {
+                    // Update the request node
+                    await set(ref(db, `orders/${orderId}/request`), requestData);
+                    
+                    // Update the main status to reflect the pending request
+                    await update(ref(db, `orders/${orderId}`), { status: requestData.type });
+
+                    alert(`${type.toUpperCase()} request submitted successfully! Awaiting seller approval.`);
+                } catch (error) {
+                    alert(`Error submitting ${type} request. Please try again.`);
+                    console.error("Request Submission Error:", error);
+                }
+            }
+
+            // --- Share Link Logic ---
+            window.shareTrackingLink = () => {
+                // Uses the current URL structure
+                const trackUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}?id=${orderId}`;
+                const encodedUrl = encodeURIComponent(`Track your YesBag Order #${orderId.slice(-6)} here: ${trackUrl}`);
+                const whatsappUrl = `https://wa.me/?text=${encodedUrl}`;
+                window.open(whatsappUrl, '_blank');
+            };
+        }
+    </script>
+</body>
+</html>
